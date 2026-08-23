@@ -21,6 +21,7 @@ from passmap_logic import (
     pass_receipts_for_team,
     passes_excluding_throw_in,
     roster_for_team,
+    shots_for_team,
     squad_size_and_sub_count,
     successful_passes,
     team_pass_dataframe,
@@ -324,4 +325,113 @@ def plot_network_pass_map(
     )
     ax.text(102, 85, "@PassMapProject", color="#0E2959", va="bottom", ha="center", fontsize=10)
 
+    return fig
+
+
+def plot_shot_map(
+    home_team: str,
+    away_team: str,
+    events: pd.DataFrame,
+    match_label: str,
+) -> plt.Figure:
+    """Side-by-side half-pitch shot maps for both teams.
+
+    Goals are rendered as filled gold circles; all other shots as hollow circles.
+    Each half-pitch is oriented with the attack going upward (toward the top goal).
+    """
+    from mplsoccer import VerticalPitch
+
+    fm_scada = _scada_font()
+    sb_logo = _sb_logo()
+
+    pitch = VerticalPitch(
+        half=True,
+        pitch_color="#1a2634",
+        line_color="#c7d5cc",
+        goal_type="box",
+        pad_bottom=0.5,
+    )
+
+    fig, axs = plt.subplots(1, 2, figsize=(12, 7))
+    fig.patch.set_facecolor("#1a2634")
+
+    for ax, team in zip(axs, [home_team, away_team]):
+        pitch.draw(ax=ax)
+        shots = shots_for_team(events, team)
+        goals = shots[shots["outcome_name"] == "Goal"]
+        non_goals = shots[shots["outcome_name"] != "Goal"]
+
+        pitch.scatter(
+            non_goals.x,
+            non_goals.y,
+            ax=ax,
+            s=150,
+            facecolors="none",
+            edgecolors="#c7d5cc",
+            linewidths=1.5,
+            zorder=3,
+            label="Shot",
+        )
+        pitch.scatter(
+            goals.x,
+            goals.y,
+            ax=ax,
+            s=200,
+            facecolors="#FFD700",
+            edgecolors="#FFD700",
+            linewidths=1.5,
+            zorder=4,
+            label="Goal",
+        )
+
+        ax.set_title(
+            team,
+            color="#c7d5cc",
+            fontsize=16,
+            fontproperties=fm_scada.prop,
+            pad=10,
+        )
+        ax.text(
+            0.5,
+            -0.04,
+            f"{len(goals)} goal{'s' if len(goals) != 1 else ''}  |  {len(shots)} shot{'s' if len(shots) != 1 else ''}",
+            transform=ax.transAxes,
+            color="#c7d5cc",
+            fontsize=12,
+            fontproperties=fm_scada.prop,
+            ha="center",
+            va="top",
+        )
+
+    # Legend on the right axes
+    handles = [
+        plt.scatter([], [], facecolors="none", edgecolors="#c7d5cc", linewidths=1.5, s=100, label="Shot"),
+        plt.scatter([], [], facecolors="#FFD700", edgecolors="#FFD700", s=100, label="Goal"),
+    ]
+    axs[1].legend(
+        handles=handles,
+        loc="lower right",
+        framealpha=0,
+        labelcolor="#c7d5cc",
+        prop=fm_scada.prop,
+        fontsize=11,
+    )
+
+    fig.suptitle(
+        match_label,
+        color="#c7d5cc",
+        fontsize=18,
+        fontproperties=fm_scada.prop,
+        y=1.01,
+    )
+
+    add_image(
+        sb_logo,
+        fig,
+        left=0.78,
+        bottom=0.01,
+        height=0.06,
+    )
+
+    fig.tight_layout()
     return fig

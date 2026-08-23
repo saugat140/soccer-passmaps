@@ -12,6 +12,7 @@ from passmap_logic import (
     pass_receipts_for_team,
     passes_excluding_throw_in,
     roster_for_team,
+    shots_for_team,
     squad_size_and_sub_count,
     successful_passes,
     team_pass_dataframe,
@@ -182,3 +183,55 @@ def test_merge_sub_times_into_lineup():
     assert row_off["off"] == 60
     assert pd.isna(row_off["on"])
     assert row_on["on"] == 60
+
+
+def test_shots_for_team_returns_only_shots_for_team():
+    events = pd.DataFrame(
+        {
+            "team_name": ["A", "A", "A", "B"],
+            "type_name": ["Shot", "Pass", "Shot", "Shot"],
+            "outcome_name": ["Saved", pd.NA, "Goal", "Goal"],
+            "x": [90, 50, 85, 88],
+            "y": [35, 40, 30, 32],
+            "minute": [10, 20, 30, 40],
+            "player_name": ["p1", "p2", "p3", "p4"],
+        }
+    )
+    result = shots_for_team(events, "A")
+    assert len(result) == 2
+    assert set(result["player_name"]) == {"p1", "p3"}
+
+
+def test_shots_for_team_excludes_other_team():
+    events = pd.DataFrame(
+        {
+            "team_name": ["B", "B"],
+            "type_name": ["Shot", "Shot"],
+            "outcome_name": ["Saved", "Goal"],
+            "x": [88, 91],
+            "y": [30, 34],
+            "minute": [5, 15],
+            "player_name": ["p5", "p6"],
+        }
+    )
+    result = shots_for_team(events, "A")
+    assert len(result) == 0
+
+
+def test_shots_for_team_goals_have_goal_outcome():
+    events = pd.DataFrame(
+        {
+            "team_name": ["A", "A", "A"],
+            "type_name": ["Shot", "Shot", "Shot"],
+            "outcome_name": ["Goal", "Saved", "Blocked"],
+            "x": [90, 88, 85],
+            "y": [34, 36, 30],
+            "minute": [10, 20, 30],
+            "player_name": ["p1", "p2", "p3"],
+        }
+    )
+    result = shots_for_team(events, "A")
+    goals = result[result["outcome_name"] == "Goal"]
+    non_goals = result[result["outcome_name"] != "Goal"]
+    assert len(goals) == 1
+    assert len(non_goals) == 2

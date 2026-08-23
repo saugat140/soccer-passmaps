@@ -96,6 +96,18 @@ def build_pass_network_tables(
     return avg, pass_between
 
 
+def shots_for_team(events: pd.DataFrame, team_name: str) -> pd.DataFrame:
+    """Shot events for one team.
+
+    Returns rows where ``type_name == "Shot"`` and ``team_name`` matches.
+    The ``outcome_name`` column is ``"Goal"`` for goals; all other non-null
+    values are off-target, saved, blocked, etc.
+    """
+    return events[
+        (events["team_name"] == team_name) & (events["type_name"] == "Shot")
+    ].copy()
+
+
 def pass_receipts_for_team(events: pd.DataFrame, team_name: str) -> pd.DataFrame:
     """Ball receipt events for one team (individual pass-map heatmap)."""
     return events[(events["team_name"] == team_name) & (events["type_name"] == "Ball Receipt")].copy()

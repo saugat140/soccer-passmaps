@@ -21,7 +21,7 @@ from passmap_lookup import (
     seasons_for_competition,
     teams_in_matches,
 )
-from passmap_plots import plot_individual_pass_map, plot_network_pass_map
+from passmap_plots import plot_individual_pass_map, plot_network_pass_map, plot_shot_map
 
 st.set_page_config(page_title="Soccer Pass Maps", page_icon="⚽", layout="wide")
 
@@ -100,10 +100,11 @@ with st.sidebar:
     st.divider()
     map_type = st.radio(
         "Map type",
-        options=["Individual (multi-panel)", "Team (jersey network)"],
+        options=["Individual (multi-panel)", "Team (jersey network)", "Shot map"],
         help=(
             "Individual: one mini-pitch per player plus a receipt heatmap. "
-            "Team: passer–recipient network before the first substitution."
+            "Team: passer–recipient network before the first substitution. "
+            "Shot map: both teams' shots on half-pitches — goals filled gold."
         ),
     )
 
@@ -124,6 +125,9 @@ if not generate:
 
         **Team network** — jersey nodes at average passer positions; line width shows
         how often pairs exchanged passes (edges with only one pass are hidden).
+
+        **Shot map** — every shot by both teams on side-by-side half-pitches;
+        goals filled gold, other shots hollow.
         """
     )
     st.stop()
@@ -133,6 +137,10 @@ with st.spinner("Fetching match data and drawing map…"):
         events, lineup = load_match_data(match_id)
         if map_type.startswith("Individual"):
             fig = plot_individual_pass_map(team_name, opponent, events, lineup)
+        elif map_type.startswith("Shot"):
+            home_team = str(match_row["home_team"])
+            away_team = str(match_row["away_team"])
+            fig = plot_shot_map(home_team, away_team, events, selected_label)
         else:
             fig = plot_network_pass_map(
                 team_name, opponent, events, lineup, competition_name
