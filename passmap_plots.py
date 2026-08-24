@@ -9,7 +9,7 @@ import cmasher as cmr
 import matplotlib.pyplot as plt
 import pandas as pd
 from highlight_text import ax_text
-from mplsoccer import FontManager, Pitch, add_image
+from mplsoccer import FontManager, Pitch, VerticalPitch, add_image
 from PIL import Image
 
 from passmap_logic import (
@@ -339,8 +339,6 @@ def plot_shot_map(
     Goals are rendered as filled gold circles; all other shots as hollow circles.
     Each half-pitch is oriented with the attack going upward (toward the top goal).
     """
-    from mplsoccer import VerticalPitch
-
     fm_scada = _scada_font()
     sb_logo = _sb_logo()
 

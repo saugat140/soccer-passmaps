@@ -9,8 +9,7 @@ from statsbombpy import sb
 from mplsoccer import Sbopen
 import matplotlib.pyplot as plt
 
-from passmap_logic import opponent_for_match
-from passmap_lookup import matches_for_team, format_match_label
+from passmap_lookup import matches_for_team
 from passmap_plots import plot_shot_map
 
 # ── User inputs ──────────────────────────────────────────────────────────────

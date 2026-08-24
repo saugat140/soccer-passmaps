@@ -153,7 +153,7 @@ with st.spinner("Fetching match data and drawing map…"):
         st.stop()
 
 png_buffer = io.BytesIO()
-fig.savefig(png_buffer, format="png", dpi=120, bbox_inches="tight", facecolor="white")
+fig.savefig(png_buffer, format="png", dpi=120, bbox_inches="tight", facecolor=fig.get_facecolor())
 png_bytes = png_buffer.getvalue()
 st.pyplot(fig, clear_figure=True)
 st.download_button(
