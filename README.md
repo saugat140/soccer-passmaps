@@ -124,6 +124,34 @@ One figure with two side-by-side full pitches (one per team): every defensive ac
 
 ---
 
+### Match timeline
+
+One figure showing both teams' match story on a horizontal time axis. Shot counts per 10-minute window are shown as mirrored bars (home team up, away team down). Overlaid markers show **goals** (gold vertical line + scorer name), **cards** (yellow/red square), and **substitutions** (cyan triangle). HT and FT reference lines are drawn. Extra time is handled automatically.
+
+**Example:** UEFA Euro 2020 — competition `55`, season `43`, Italy.
+
+**How to reproduce**
+
+1. Complete [Setup](#setup).
+2. From the repo root, run:
+
+   ```bash
+   python timeline.py
+   ```
+
+3. Enter the prompts when asked:
+
+   | Prompt | Value |
+   |--------|-------|
+   | `competition_id` | `55` |
+   | `season_id` | `43` |
+   | team name | `Italy` |
+
+4. A numbered list of Italy's matches is printed. Enter the number for the match you want.
+5. The timeline opens in a matplotlib window.
+
+---
+
 ### Tournament batch (same layout as individual)
 
 `tournament-passmaps.py` prompts for `competition_id`, `season_id`, and a **team name**, then builds one individual-style figure per match that team played (home or away). It does not call `plt.show()` by default — close each window manually, or add `plt.show()` / `fig.savefig(...)` inside the loop if you want to save outputs.
@@ -168,6 +196,7 @@ Lookups live in `passmap_lookup.py`; figure builders in `passmap_plots.py` (shar
 |------|---------|
 | `shot-map.py` | **Prompts** for competition / season / team → pick any match → **shot map** for both teams. |
 | `defensive-map.py` | **Prompts** for competition / season / team → pick any match → **defensive action map** for both teams. |
+| `timeline.py` | **Prompts** for competition / season / team → pick any match → **match timeline** (shot momentum, goals, cards, subs). |
 | `passmap_logic.py` | Shared **pure pandas** transforms (no HTTP). Used by scripts and tests. |
 | `passmap_lookup.py` | Resolve competition, season, team, and match from display names. |
 | `passmap_plots.py` | Matplotlib figure builders (individual + network maps). |

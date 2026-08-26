@@ -20,3 +20,6 @@ Thumbs.db
 # Secrets (if you add API keys later)
 .env
 .env.local
+
+# Implementation plan files (local only)
+*-plan.md

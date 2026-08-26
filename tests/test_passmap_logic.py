@@ -4,10 +4,12 @@ import pytest
 from passmap_logic import (
     attach_jersey_numbers,
     build_pass_network_tables,
+    cards_for_match,
     competition_name_lookup,
     defensive_actions_for_team,
     filter_passes_before_first_sub,
     first_substitution_minute,
+    goals_for_match,
     merge_sub_times_into_lineup,
     opponent_for_match,
     pass_receipts_for_team,
@@ -15,6 +17,7 @@ from passmap_logic import (
     roster_for_team,
     shots_for_team,
     squad_size_and_sub_count,
+    subs_for_match,
     successful_passes,
     team_pass_dataframe,
 )
@@ -285,3 +288,79 @@ def test_defensive_actions_all_five_types_retained():
     result = defensive_actions_for_team(events, "A")
     assert len(result) == 5
     assert set(result["type_name"]) == {"Pressure", "Duel", "Interception", "Block", "Clearance"}
+
+
+def test_goals_for_match_returns_only_goals():
+    events = pd.DataFrame(
+        {
+            "type_name": ["Shot", "Shot", "Shot", "Pass"],
+            "outcome_name": ["Goal", "Saved", "Goal", pd.NA],
+            "minute": [10, 20, 30, 40],
+            "player_name": ["p1", "p2", "p3", "p4"],
+            "team_name": ["A", "A", "B", "A"],
+        }
+    )
+    result = goals_for_match(events)
+    assert len(result) == 2
+    assert set(result["player_name"]) == {"p1", "p3"}
+    assert set(result.columns) == {"minute", "player_name", "team_name"}
+
+
+def test_goals_for_match_excludes_non_shot_events():
+    events = pd.DataFrame(
+        {
+            "type_name": ["Pass", "Duel", "Clearance"],
+            "outcome_name": ["Goal", "Goal", "Goal"],
+            "minute": [5, 15, 25],
+            "player_name": ["p1", "p2", "p3"],
+            "team_name": ["A", "B", "A"],
+        }
+    )
+    result = goals_for_match(events)
+    assert len(result) == 0
+
+
+def test_cards_for_match_returns_only_carded_fouls():
+    events = pd.DataFrame(
+        {
+            "type_name": ["Foul Committed", "Foul Committed", "Foul Committed", "Pass"],
+            "foul_committed_card_name": ["Yellow Card", pd.NA, "Red Card", pd.NA],
+            "minute": [5, 15, 55, 70],
+            "player_name": ["p1", "p2", "p3", "p4"],
+            "team_name": ["A", "B", "A", "B"],
+        }
+    )
+    result = cards_for_match(events)
+    assert len(result) == 2
+    assert set(result["player_name"]) == {"p1", "p3"}
+    assert "foul_committed_card_name" in result.columns
+
+
+def test_cards_for_match_excludes_non_foul_events():
+    events = pd.DataFrame(
+        {
+            "type_name": ["Pass", "Shot"],
+            "foul_committed_card_name": ["Yellow Card", "Red Card"],
+            "minute": [10, 20],
+            "player_name": ["p1", "p2"],
+            "team_name": ["A", "B"],
+        }
+    )
+    result = cards_for_match(events)
+    assert len(result) == 0
+
+
+def test_subs_for_match_returns_only_substitutions():
+    events = pd.DataFrame(
+        {
+            "type_name": ["Substitution", "Pass", "Substitution"],
+            "minute": [60, 70, 75],
+            "player_name": ["p1", "p2", "p3"],
+            "substitution_replacement_name": ["p10", pd.NA, "p11"],
+            "team_name": ["A", "A", "B"],
+        }
+    )
+    result = subs_for_match(events)
+    assert len(result) == 2
+    assert set(result["player_name"]) == {"p1", "p3"}
+    assert "substitution_replacement_name" in result.columns

@@ -21,7 +21,7 @@ from passmap_lookup import (
     seasons_for_competition,
     teams_in_matches,
 )
-from passmap_plots import plot_defensive_map, plot_individual_pass_map, plot_network_pass_map, plot_shot_map
+from passmap_plots import plot_defensive_map, plot_individual_pass_map, plot_network_pass_map, plot_shot_map, plot_timeline
 
 st.set_page_config(page_title="Soccer Pass Maps", page_icon="⚽", layout="wide")
 
@@ -100,12 +100,13 @@ with st.sidebar:
     st.divider()
     map_type = st.radio(
         "Map type",
-        options=["Individual (multi-panel)", "Team (jersey network)", "Shot map", "Defensive action map"],
+        options=["Individual (multi-panel)", "Team (jersey network)", "Shot map", "Defensive action map", "Match timeline"],
         help=(
             "Individual: one mini-pitch per player plus a receipt heatmap. "
             "Team: passer–recipient network before the first substitution. "
             "Shot map: both teams' shots on half-pitches — goals filled gold. "
-            "Defensive action map: pressures, duels, interceptions, blocks, and clearances coloured by type."
+            "Defensive action map: pressures, duels, interceptions, blocks, and clearances coloured by type. "
+            "Match timeline: shot momentum bars, goals, cards, and subs across the full match."
         ),
     )
 
@@ -132,6 +133,9 @@ if not generate:
 
         **Defensive action map** — pressures, duels, interceptions, blocks, and
         clearances for both teams on full pitches, each action type in a distinct colour.
+
+        **Match timeline** — shot momentum bars per 10-minute window, goal annotations,
+        card and substitution markers across the full match duration (handles extra time).
         """
     )
     st.stop()
@@ -149,6 +153,10 @@ with st.spinner("Fetching match data and drawing map…"):
             home_team = str(match_row["home_team"])
             away_team = str(match_row["away_team"])
             fig = plot_defensive_map(home_team, away_team, events, selected_label)
+        elif map_type.startswith("Match"):
+            home_team = str(match_row["home_team"])
+            away_team = str(match_row["away_team"])
+            fig = plot_timeline(home_team, away_team, events, selected_label)
         else:
             fig = plot_network_pass_map(
                 team_name, opponent, events, lineup, competition_name
