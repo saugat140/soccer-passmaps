@@ -7,6 +7,8 @@ import pandas as pd
 # Referenced in notebooks / scripts when excluding set pieces from some views.
 SET_PIECE_TYPES = ("Throw-in", "Free Kick", "Corner", "Kick Off", "Goal Kick")
 
+DEFENSIVE_ACTION_TYPES = ("Pressure", "Duel", "Interception", "Block", "Clearance")
+
 PASS_COLUMNS = [
     "id",
     "minute",
@@ -94,6 +96,68 @@ def build_pass_network_tables(
     pass_between = pd.merge(pass_between, avg_end, on="recipient", suffixes=["", "_end"])
     pass_between = pass_between[pass_between["pass_count"] > 1]
     return avg, pass_between
+
+
+def shots_for_team(events: pd.DataFrame, team_name: str) -> pd.DataFrame:
+    """Shot events for one team.
+
+    Returns rows where ``type_name == "Shot"`` and ``team_name`` matches.
+    The ``outcome_name`` column is ``"Goal"`` for goals; all other non-null
+    values are off-target, saved, blocked, etc.
+    """
+    return events[
+        (events["team_name"] == team_name) & (events["type_name"] == "Shot")
+    ].copy()
+
+
+def defensive_actions_for_team(events: pd.DataFrame, team_name: str) -> pd.DataFrame:
+    """Defensive action events for one team.
+
+    Returns rows where ``type_name`` is one of ``DEFENSIVE_ACTION_TYPES``
+    (Pressure, Duel, Interception, Block, Clearance) and ``team_name`` matches.
+    The ``type_name`` column is preserved so the plot builder can colour by
+    action type.
+    """
+    return events[
+        (events["team_name"] == team_name)
+        & (events["type_name"].isin(DEFENSIVE_ACTION_TYPES))
+    ].copy()
+
+
+def goals_for_match(events: pd.DataFrame) -> pd.DataFrame:
+    """Goal events for the full match (both teams).
+
+    Returns Shot rows where ``outcome_name == "Goal"``.
+    Preserves ``minute``, ``player_name``, and ``team_name`` for timeline annotation.
+    """
+    return events[
+        (events["type_name"] == "Shot") & (events["outcome_name"] == "Goal")
+    ][["minute", "player_name", "team_name"]].copy()
+
+
+def cards_for_match(events: pd.DataFrame) -> pd.DataFrame:
+    """Card events for the full match (both teams).
+
+    Returns Foul Committed rows where ``foul_committed_card_name`` is not null.
+    Preserves ``minute``, ``player_name``, ``team_name``, and ``foul_committed_card_name``.
+    """
+    mask = (events["type_name"] == "Foul Committed") & (
+        events["foul_committed_card_name"].notna()
+    )
+    return events[mask][
+        ["minute", "player_name", "team_name", "foul_committed_card_name"]
+    ].copy()
+
+
+def subs_for_match(events: pd.DataFrame) -> pd.DataFrame:
+    """Substitution events for the full match (both teams).
+
+    Returns Substitution rows with ``minute``, ``player_name``
+    (player coming off), ``substitution_replacement_name``, and ``team_name``.
+    """
+    return events[events["type_name"] == "Substitution"][
+        ["minute", "player_name", "substitution_replacement_name", "team_name"]
+    ].copy()
 
 
 def pass_receipts_for_team(events: pd.DataFrame, team_name: str) -> pd.DataFrame:

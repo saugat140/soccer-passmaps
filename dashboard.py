@@ -21,7 +21,7 @@ from passmap_lookup import (
     seasons_for_competition,
     teams_in_matches,
 )
-from passmap_plots import plot_individual_pass_map, plot_network_pass_map
+from passmap_plots import plot_defensive_map, plot_individual_pass_map, plot_network_pass_map, plot_shot_map, plot_timeline
 
 st.set_page_config(page_title="Soccer Pass Maps", page_icon="⚽", layout="wide")
 
@@ -100,10 +100,13 @@ with st.sidebar:
     st.divider()
     map_type = st.radio(
         "Map type",
-        options=["Individual (multi-panel)", "Team (jersey network)"],
+        options=["Individual (multi-panel)", "Team (jersey network)", "Shot map", "Defensive action map", "Match timeline"],
         help=(
             "Individual: one mini-pitch per player plus a receipt heatmap. "
-            "Team: passer–recipient network before the first substitution."
+            "Team: passer–recipient network before the first substitution. "
+            "Shot map: both teams' shots on half-pitches — goals filled gold. "
+            "Defensive action map: pressures, duels, interceptions, blocks, and clearances coloured by type. "
+            "Match timeline: shot momentum bars, goals, cards, and subs across the full match."
         ),
     )
 
@@ -124,6 +127,15 @@ if not generate:
 
         **Team network** — jersey nodes at average passer positions; line width shows
         how often pairs exchanged passes (edges with only one pass are hidden).
+
+        **Shot map** — every shot by both teams on side-by-side half-pitches;
+        goals filled gold, other shots hollow.
+
+        **Defensive action map** — pressures, duels, interceptions, blocks, and
+        clearances for both teams on full pitches, each action type in a distinct colour.
+
+        **Match timeline** — shot momentum bars per 10-minute window, goal annotations,
+        card and substitution markers across the full match duration (handles extra time).
         """
     )
     st.stop()
@@ -133,6 +145,18 @@ with st.spinner("Fetching match data and drawing map…"):
         events, lineup = load_match_data(match_id)
         if map_type.startswith("Individual"):
             fig = plot_individual_pass_map(team_name, opponent, events, lineup)
+        elif map_type.startswith("Shot"):
+            home_team = str(match_row["home_team"])
+            away_team = str(match_row["away_team"])
+            fig = plot_shot_map(home_team, away_team, events, selected_label)
+        elif map_type.startswith("Defensive"):
+            home_team = str(match_row["home_team"])
+            away_team = str(match_row["away_team"])
+            fig = plot_defensive_map(home_team, away_team, events, selected_label)
+        elif map_type.startswith("Match"):
+            home_team = str(match_row["home_team"])
+            away_team = str(match_row["away_team"])
+            fig = plot_timeline(home_team, away_team, events, selected_label)
         else:
             fig = plot_network_pass_map(
                 team_name, opponent, events, lineup, competition_name
@@ -145,7 +169,7 @@ with st.spinner("Fetching match data and drawing map…"):
         st.stop()
 
 png_buffer = io.BytesIO()
-fig.savefig(png_buffer, format="png", dpi=120, bbox_inches="tight", facecolor="white")
+fig.savefig(png_buffer, format="png", dpi=120, bbox_inches="tight", facecolor=fig.get_facecolor())
 png_bytes = png_buffer.getvalue()
 st.pyplot(fig, clear_figure=True)
 st.download_button(
