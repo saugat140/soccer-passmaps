@@ -5,6 +5,7 @@ from passmap_logic import (
     attach_jersey_numbers,
     build_pass_network_tables,
     competition_name_lookup,
+    defensive_actions_for_team,
     filter_passes_before_first_sub,
     first_substitution_minute,
     merge_sub_times_into_lineup,
@@ -235,3 +236,52 @@ def test_shots_for_team_goals_have_goal_outcome():
     non_goals = result[result["outcome_name"] != "Goal"]
     assert len(goals) == 1
     assert len(non_goals) == 2
+
+
+def test_defensive_actions_for_team_returns_correct_team():
+    events = pd.DataFrame(
+        {
+            "team_name": ["A", "A", "A", "B", "A"],
+            "type_name": ["Pressure", "Duel", "Pass", "Interception", "Block"],
+            "x": [30, 40, 50, 60, 70],
+            "y": [20, 30, 40, 50, 60],
+            "minute": [5, 10, 15, 20, 25],
+            "player_name": ["p1", "p2", "p3", "p4", "p5"],
+        }
+    )
+    result = defensive_actions_for_team(events, "A")
+    assert set(result["player_name"]) == {"p1", "p2", "p5"}
+    assert "p3" not in result["player_name"].values  # Pass excluded
+    assert "p4" not in result["player_name"].values  # Team B excluded
+
+
+def test_defensive_actions_excludes_non_defensive_types():
+    events = pd.DataFrame(
+        {
+            "team_name": ["A"] * 6,
+            "type_name": ["Pressure", "Pass", "Shot", "Carry", "Duel", "Clearance"],
+            "x": [1, 2, 3, 4, 5, 6],
+            "y": [1, 2, 3, 4, 5, 6],
+            "minute": [1, 2, 3, 4, 5, 6],
+            "player_name": ["p1", "p2", "p3", "p4", "p5", "p6"],
+        }
+    )
+    result = defensive_actions_for_team(events, "A")
+    assert set(result["type_name"]) == {"Pressure", "Duel", "Clearance"}
+    assert len(result) == 3
+
+
+def test_defensive_actions_all_five_types_retained():
+    events = pd.DataFrame(
+        {
+            "team_name": ["A"] * 5,
+            "type_name": ["Pressure", "Duel", "Interception", "Block", "Clearance"],
+            "x": [10, 20, 30, 40, 50],
+            "y": [10, 20, 30, 40, 50],
+            "minute": [5, 10, 15, 20, 25],
+            "player_name": ["p1", "p2", "p3", "p4", "p5"],
+        }
+    )
+    result = defensive_actions_for_team(events, "A")
+    assert len(result) == 5
+    assert set(result["type_name"]) == {"Pressure", "Duel", "Interception", "Block", "Clearance"}

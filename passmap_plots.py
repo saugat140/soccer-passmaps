@@ -15,6 +15,7 @@ from PIL import Image
 from passmap_logic import (
     attach_jersey_numbers,
     build_pass_network_tables,
+    defensive_actions_for_team,
     filter_passes_before_first_sub,
     first_substitution_minute,
     merge_sub_times_into_lineup,
@@ -429,6 +430,123 @@ def plot_shot_map(
         left=0.78,
         bottom=0.01,
         height=0.06,
+    )
+
+    fig.tight_layout()
+    return fig
+
+
+# Colours for each defensive action type — consistent across both panels.
+_DEFENSIVE_COLOURS: dict[str, str] = {
+    "Pressure": "#e05c5c",       # red
+    "Duel": "#e8a838",           # amber
+    "Interception": "#56ae6c",   # green
+    "Block": "#7065bb",          # purple
+    "Clearance": "#4ab3d4",      # cyan
+}
+
+
+def plot_defensive_map(
+    home_team: str,
+    away_team: str,
+    events: pd.DataFrame,
+    match_label: str,
+) -> plt.Figure:
+    """Side-by-side full-pitch defensive action maps for both teams.
+
+    Each of the five defensive action types (Pressure, Duel, Interception,
+    Block, Clearance) is rendered in a distinct colour.  A legend and per-type
+    count subtitle appear on each panel.
+    """
+    from passmap_logic import DEFENSIVE_ACTION_TYPES
+
+    fm_scada = _scada_font()
+    sb_logo = _sb_logo()
+
+    pitch = Pitch(
+        pitch_color="#1a2634",
+        line_color="#c7d5cc",
+        goal_type="box",
+    )
+
+    fig, axs = plt.subplots(1, 2, figsize=(14, 8))
+    fig.patch.set_facecolor("#1a2634")
+
+    for ax, team in zip(axs, [home_team, away_team]):
+        pitch.draw(ax=ax)
+        actions = defensive_actions_for_team(events, team)
+        counts: list[str] = []
+
+        for action_type in DEFENSIVE_ACTION_TYPES:
+            subset = actions[actions["type_name"] == action_type]
+            if subset.empty:
+                continue
+            pitch.scatter(
+                subset.x,
+                subset.y,
+                ax=ax,
+                s=80,
+                color=_DEFENSIVE_COLOURS[action_type],
+                edgecolors="none",
+                alpha=0.75,
+                zorder=3,
+                label=action_type,
+            )
+            counts.append(f"{len(subset)} {action_type.lower()}{'s' if len(subset) != 1 else ''}")
+
+        ax.set_title(
+            team,
+            color="#c7d5cc",
+            fontsize=16,
+            fontproperties=fm_scada.prop,
+            pad=10,
+        )
+        ax.text(
+            0.5,
+            -0.04,
+            "  ·  ".join(counts) if counts else "No defensive actions",
+            transform=ax.transAxes,
+            color="#c7d5cc",
+            fontsize=10,
+            fontproperties=fm_scada.prop,
+            ha="center",
+            va="top",
+        )
+
+        handles = [
+            plt.scatter(
+                [], [],
+                color=_DEFENSIVE_COLOURS[t],
+                s=60,
+                edgecolors="none",
+                label=t,
+            )
+            for t in DEFENSIVE_ACTION_TYPES
+            if not actions[actions["type_name"] == t].empty
+        ]
+        ax.legend(
+            handles=handles,
+            loc="lower right",
+            framealpha=0,
+            labelcolor="#c7d5cc",
+            prop=fm_scada.prop,
+            fontsize=10,
+        )
+
+    fig.suptitle(
+        match_label,
+        color="#c7d5cc",
+        fontsize=18,
+        fontproperties=fm_scada.prop,
+        y=1.01,
+    )
+
+    add_image(
+        sb_logo,
+        fig,
+        left=0.78,
+        bottom=0.01,
+        height=0.05,
     )
 
     fig.tight_layout()

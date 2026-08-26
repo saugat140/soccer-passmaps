@@ -21,7 +21,7 @@ from passmap_lookup import (
     seasons_for_competition,
     teams_in_matches,
 )
-from passmap_plots import plot_individual_pass_map, plot_network_pass_map, plot_shot_map
+from passmap_plots import plot_defensive_map, plot_individual_pass_map, plot_network_pass_map, plot_shot_map
 
 st.set_page_config(page_title="Soccer Pass Maps", page_icon="⚽", layout="wide")
 
@@ -100,11 +100,12 @@ with st.sidebar:
     st.divider()
     map_type = st.radio(
         "Map type",
-        options=["Individual (multi-panel)", "Team (jersey network)", "Shot map"],
+        options=["Individual (multi-panel)", "Team (jersey network)", "Shot map", "Defensive action map"],
         help=(
             "Individual: one mini-pitch per player plus a receipt heatmap. "
             "Team: passer–recipient network before the first substitution. "
-            "Shot map: both teams' shots on half-pitches — goals filled gold."
+            "Shot map: both teams' shots on half-pitches — goals filled gold. "
+            "Defensive action map: pressures, duels, interceptions, blocks, and clearances coloured by type."
         ),
     )
 
@@ -128,6 +129,9 @@ if not generate:
 
         **Shot map** — every shot by both teams on side-by-side half-pitches;
         goals filled gold, other shots hollow.
+
+        **Defensive action map** — pressures, duels, interceptions, blocks, and
+        clearances for both teams on full pitches, each action type in a distinct colour.
         """
     )
     st.stop()
@@ -141,6 +145,10 @@ with st.spinner("Fetching match data and drawing map…"):
             home_team = str(match_row["home_team"])
             away_team = str(match_row["away_team"])
             fig = plot_shot_map(home_team, away_team, events, selected_label)
+        elif map_type.startswith("Defensive"):
+            home_team = str(match_row["home_team"])
+            away_team = str(match_row["away_team"])
+            fig = plot_defensive_map(home_team, away_team, events, selected_label)
         else:
             fig = plot_network_pass_map(
                 team_name, opponent, events, lineup, competition_name

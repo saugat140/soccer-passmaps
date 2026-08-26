@@ -7,6 +7,8 @@ import pandas as pd
 # Referenced in notebooks / scripts when excluding set pieces from some views.
 SET_PIECE_TYPES = ("Throw-in", "Free Kick", "Corner", "Kick Off", "Goal Kick")
 
+DEFENSIVE_ACTION_TYPES = ("Pressure", "Duel", "Interception", "Block", "Clearance")
+
 PASS_COLUMNS = [
     "id",
     "minute",
@@ -105,6 +107,20 @@ def shots_for_team(events: pd.DataFrame, team_name: str) -> pd.DataFrame:
     """
     return events[
         (events["team_name"] == team_name) & (events["type_name"] == "Shot")
+    ].copy()
+
+
+def defensive_actions_for_team(events: pd.DataFrame, team_name: str) -> pd.DataFrame:
+    """Defensive action events for one team.
+
+    Returns rows where ``type_name`` is one of ``DEFENSIVE_ACTION_TYPES``
+    (Pressure, Duel, Interception, Block, Clearance) and ``team_name`` matches.
+    The ``type_name`` column is preserved so the plot builder can colour by
+    action type.
+    """
+    return events[
+        (events["team_name"] == team_name)
+        & (events["type_name"].isin(DEFENSIVE_ACTION_TYPES))
     ].copy()
 
 

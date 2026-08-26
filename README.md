@@ -96,6 +96,34 @@ One figure with two side-by-side half-pitches (one per team): every shot is plot
 
 ---
 
+### Defensive action map
+
+One figure with two side-by-side full pitches (one per team): every defensive action is plotted at its pitch location, coloured by type — **red** (pressure), **amber** (duel), **green** (interception), **purple** (block), **cyan** (clearance). A legend and per-type count appear on each panel.
+
+**Example:** UEFA Euro 2020 — competition `55`, season `43`, Italy.
+
+**How to reproduce**
+
+1. Complete [Setup](#setup).
+2. From the repo root, run:
+
+   ```bash
+   python defensive-map.py
+   ```
+
+3. Enter the prompts when asked:
+
+   | Prompt | Value |
+   |--------|-------|
+   | `competition_id` | `55` |
+   | `season_id` | `43` |
+   | team name | `Italy` |
+
+4. A numbered list of Italy's matches is printed. Enter the number for the match you want.
+5. The defensive action map opens in a matplotlib window.
+
+---
+
 ### Tournament batch (same layout as individual)
 
 `tournament-passmaps.py` prompts for `competition_id`, `season_id`, and a **team name**, then builds one individual-style figure per match that team played (home or away). It does not call `plt.show()` by default — close each window manually, or add `plt.show()` / `fig.savefig(...)` inside the loop if you want to save outputs.
@@ -139,6 +167,7 @@ Lookups live in `passmap_lookup.py`; figure builders in `passmap_plots.py` (shar
 | Path | Purpose |
 |------|---------|
 | `shot-map.py` | **Prompts** for competition / season / team → pick any match → **shot map** for both teams. |
+| `defensive-map.py` | **Prompts** for competition / season / team → pick any match → **defensive action map** for both teams. |
 | `passmap_logic.py` | Shared **pure pandas** transforms (no HTTP). Used by scripts and tests. |
 | `passmap_lookup.py` | Resolve competition, season, team, and match from display names. |
 | `passmap_plots.py` | Matplotlib figure builders (individual + network maps). |
